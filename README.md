@@ -20,6 +20,7 @@ Keep the `images/` folder next to `index.html`.
 
 ## Notes
 - Accounts and passwords live on the YIEMN auth server. Points, icon, color and selfie are saved in each visitor's own browser only and do not sync between devices.
+- The app starts in offline mode. Server settings has a "Connect to server" button that tests the address and, if it works, switches to the server login.
 - If the server can't be reached while logging in or creating an account, the app offers to switch to offline mode.
 - A server with a self-signed certificate only works after the certificate is accepted in the browser (Test connection in server settings links to the server page). A trusted certificate, such as Let's Encrypt, avoids this.
 - The auth server must allow this app's origin in its `CORS_ALLOWED_ORIGINS` setting.

@@ -207,8 +207,8 @@ var pts=0,done={},cur=null,acct=null,dname="",icon="🧢",color="#1f8a3b",pic=nu
 var $=function(i){return document.getElementById(i)};
 // ---- YIEMN auth server ----
 var DEFAULT_API="http://localhost:8080"; // default YIEMN auth-service URL (change it on the login screen with the gear icon)
-var API_BASE=DEFAULT_API,offlineOn=false;
-try{offlineOn=localStorage.getItem("yiemn_offline")==="1"}catch(e){}
+var API_BASE=DEFAULT_API,offlineOn=true; // the app starts in offline mode until you connect to a server
+try{offlineOn=localStorage.getItem("yiemn_offline")!=="0"}catch(e){}
 try{var sv=JSON.parse(localStorage.getItem("yiemn_server")||"null");if(sv&&sv.base)API_BASE=sv.base}catch(e){}
 function buildBase(addr,port){addr=(addr||"").trim();port=(port||"").trim();
  if(!addr)return{err:"Type the server address."};
@@ -324,21 +324,24 @@ function srvView(){var box=$("accts");box.textContent="";box.parentNode.classLis
  var cl=document.createElement("label");cl.className="chk";var cb=document.createElement("input");cb.type="checkbox";cb.id="sv-off";cb.checked=offlineOn;cl.appendChild(cb);cl.appendChild(document.createTextNode("Use offline mode (no server)"));
  box.appendChild(cl);box.appendChild(a);box.appendChild(pt);
  var lk=document.createElement("a");lk.target="_blank";lk.rel="noopener noreferrer";lk.style.cssText="display:none;margin-top:8px;font-weight:700;color:#1f6fd0;word-break:break-all;text-align:center";
+ var con=document.createElement("button");con.className="big";con.textContent="Connect to server";
  var t=document.createElement("button");t.className="big";t.textContent="Test connection";
  var sv=document.createElement("button");sv.className="big";sv.textContent="Save ✔";
  var rs=document.createElement("button");rs.className="guest";rs.textContent="Reset to default";
  var bk=document.createElement("button");bk.className="guest";bk.textContent="← Back to log in";
  function get(){var r=buildBase(a.value,pt.value);if(r.err){lerr(r.err);return null}return r.base}
- t.onclick=function(){lerr("");var base=get();if(!base)return;busy(t,true);lerr("Checking…",true);
+ function probe(base,btn,onOk){busy(btn,true);lerr("Checking…",true);lk.style.display="none";
   var ac=window.AbortController?new AbortController():null,tm=setTimeout(function(){ac&&ac.abort()},6000);
-  fetch(base+"/healthz",{signal:ac?ac.signal:undefined}).then(function(r){clearTimeout(tm);busy(t,false);if(r.ok)lerr("✅ Connected!",true);else lerr("The server answered, but it doesn't look healthy ("+r.status+").")},function(){clearTimeout(tm);lerr("Checking…",true);diagnose(base).then(function(d){busy(t,false);if(d==="cors"){lerr(corsHelp());return}lerr("Can't reach that server. Check the address and port, and that the server is running. If it uses a self-signed certificate, open the server page below, accept the security warning, then test again.");lk.href=base+"/healthz";lk.textContent="Open "+base.replace(/^https?:\/\//,"")+" to accept the certificate";lk.style.display="block"})})};
- sv.onclick=function(){if(cb.checked){offlineOn=true;try{localStorage.setItem("yiemn_offline","1")}catch(e){}renderAccts();lerr("✅ Offline mode is on.",true);return}
-  var base=get();if(!base)return;offlineOn=false;try{localStorage.removeItem("yiemn_offline")}catch(e){}API_BASE=base;try{localStorage.setItem("yiemn_server",JSON.stringify({base:base}))}catch(e){}renderAccts();lerr("✅ Server saved: "+base,true)};
- rs.onclick=function(){API_BASE=DEFAULT_API;offlineOn=false;try{localStorage.removeItem("yiemn_server");localStorage.removeItem("yiemn_offline")}catch(e){}renderAccts();lerr("Server reset to the default.",true)};
+  fetch(base+"/healthz",{signal:ac?ac.signal:undefined}).then(function(r){clearTimeout(tm);busy(btn,false);if(r.ok)onOk();else lerr("The server answered, but it doesn't look healthy ("+r.status+").")},function(){clearTimeout(tm);diagnose(base).then(function(d){busy(btn,false);if(d==="cors"){lerr(corsHelp());return}lerr("Can't reach that server. Check the address and port, and that the server is running. If it uses a self-signed certificate, open the server page below, accept the security warning, then try again.");lk.href=base+"/healthz";lk.textContent="Open "+base.replace(/^https?:\/\//,"")+" to accept the certificate";lk.style.display="block"})})}
+ t.onclick=function(){lerr("");var base=get();if(!base)return;probe(base,t,function(){lerr("✅ Connected!",true)})};
+ con.onclick=function(){lerr("");var base=get();if(!base)return;probe(base,con,function(){API_BASE=base;offlineOn=false;try{localStorage.setItem("yiemn_server",JSON.stringify({base:base}));localStorage.setItem("yiemn_offline","0")}catch(e){}renderAccts();lerr("✅ Connected to "+base.replace(/^https?:\/\//,"")+". Log in below.",true)})};
+ sv.onclick=function(){if(cb.checked){var rb=buildBase(a.value,pt.value);if(rb.base){API_BASE=rb.base;try{localStorage.setItem("yiemn_server",JSON.stringify({base:rb.base}))}catch(e){}}offlineOn=true;try{localStorage.setItem("yiemn_offline","1")}catch(e){}renderAccts();lerr("✅ Offline mode is on.",true);return}
+  var base=get();if(!base)return;offlineOn=false;try{localStorage.setItem("yiemn_offline","0")}catch(e){}API_BASE=base;try{localStorage.setItem("yiemn_server",JSON.stringify({base:base}))}catch(e){}renderAccts();lerr("✅ Server saved: "+base,true)};
+ rs.onclick=function(){API_BASE=DEFAULT_API;offlineOn=true;try{localStorage.removeItem("yiemn_server");localStorage.removeItem("yiemn_offline")}catch(e){}renderAccts();lerr("Reset: offline mode with the default server.",true)};
  bk.onclick=function(){renderAccts();lerr("")};
  [a,pt].forEach(function(x){x.onkeydown=function(ev){if(ev.key==="Enter")sv.click()}});
- function sync(){a.disabled=pt.disabled=t.disabled=cb.checked}cb.onchange=function(){lerr("");sync()};sync();
- [t,sv,rs].forEach(function(x){box.appendChild(x)});box.insertBefore(lk,sv);setTimeout(function(){a.focus();window.fitLoginCard&&window.fitLoginCard()},50)}
+ cb.onchange=function(){lerr("")};
+ [con,t,sv,rs].forEach(function(x){box.appendChild(x)});box.insertBefore(lk,sv);setTimeout(function(){a.focus();window.fitLoginCard&&window.fitLoginCard()},50)}
 $("login-gear").onclick=srvView;
 $("login-back").onclick=function(){lerr("");renderAccts();$("who-in").focus()};
 $("who-in").onkeydown=function(e){if(e.key==="Enter")$("login-go").click()};
