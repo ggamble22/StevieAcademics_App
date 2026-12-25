@@ -307,10 +307,10 @@ function signupView(){var box=$("accts");box.textContent="";box.parentNode.class
  bk.onclick=function(){lerr("");renderAccts();$("who-in").focus()};
  box.appendChild(go);setTimeout(function(){n.focus();window.fitLoginCard&&window.fitLoginCard()},50)}
 function offerOffline(back){var box=$("accts");box.textContent="";box.parentNode.classList.add("asking");box.parentNode.classList.remove("offl");lerr("");setPg("Server not connected");
- var m=document.createElement("p");m.className="hint";m.style.fontSize="17px";m.textContent="We can't reach the YIEMN server right now. Would you like to switch to offline mode?";box.appendChild(m);
+ var m=document.createElement("p");m.className="hint";m.style.fontSize="17px";m.textContent="We can't reach the YIEMN server right now. Would you like to switch to local mode?";box.appendChild(m);
  var tip=document.createElement("p");tip.className="hint";tip.style.fontSize="14px";box.appendChild(tip);
  diagnose(API_BASE).then(function(d){tip.textContent=d==="cors"?corsHelp():"Check the server address in ⚙️ Server settings. A server with a self-signed certificate only works after you accept its certificate in this browser (use Test connection there for a link)."});
- var y=document.createElement("button");y.className="big";y.textContent="Switch to offline mode";
+ var y=document.createElement("button");y.className="big";y.textContent="Switch to local mode";
  var n=document.createElement("button");n.className="guest";n.textContent="Not now";
  y.onclick=function(){offlineOn=true;try{localStorage.setItem("yiemn_offline","1")}catch(e){}$("pw-in").value="";renderAccts()};
  n.onclick=function(){back()};box.appendChild(y);box.appendChild(n);
@@ -321,7 +321,7 @@ function srvView(){var box=$("accts");box.textContent="";box.parentNode.classLis
  function mk(id,type,ph,max,val,im){var i=document.createElement("input");i.id=id;i.type=type;i.maxLength=max;i.placeholder=ph;i.autocomplete="off";i.autocapitalize="off";i.spellcheck=false;i.value=val;i.setAttribute("aria-label",ph);if(im)i.inputMode=im;return i}
  setPg("⚙️ Server settings",true);
  var a=mk("sv-addr","text","Server address",200,cu.protocol+"//"+cu.hostname),pt=mk("sv-port","text","Port (like 8080)",5,cu.port,"numeric");
- var cl=document.createElement("label");cl.className="chk";var cb=document.createElement("input");cb.type="checkbox";cb.id="sv-off";cb.checked=offlineOn;cl.appendChild(cb);cl.appendChild(document.createTextNode("Use offline mode (no server)"));
+ var cl=document.createElement("label");cl.className="chk";var cb=document.createElement("input");cb.type="checkbox";cb.id="sv-off";cb.checked=offlineOn;cl.appendChild(cb);cl.appendChild(document.createTextNode("Use local mode (no server)"));
  box.appendChild(cl);box.appendChild(a);box.appendChild(pt);
  var lk=document.createElement("a");lk.target="_blank";lk.rel="noopener noreferrer";lk.style.cssText="display:none;margin-top:8px;font-weight:700;color:#1f6fd0;word-break:break-all;text-align:center";
  var con=document.createElement("button");con.className="big";con.textContent="Connect to server";
@@ -335,9 +335,9 @@ function srvView(){var box=$("accts");box.textContent="";box.parentNode.classLis
   fetch(base+"/healthz",{signal:ac?ac.signal:undefined}).then(function(r){clearTimeout(tm);busy(btn,false);if(r.ok)onOk();else lerr("The server answered, but it doesn't look healthy ("+r.status+").")},function(){clearTimeout(tm);diagnose(base).then(function(d){busy(btn,false);if(d==="cors"){lerr(corsHelp());return}lerr("Can't reach that server. Check the address and port, and that the server is running. If it uses a self-signed certificate, open the server page below, accept the security warning, then try again.");lk.href=base+"/healthz";lk.textContent="Open "+base.replace(/^https?:\/\//,"")+" to accept the certificate";lk.style.display="block"})})}
  t.onclick=function(){lerr("");var base=get();if(!base)return;probe(base,t,function(){lerr("✅ Connected!",true)})};
  con.onclick=function(){lerr("");var base=get();if(!base)return;probe(base,con,function(){API_BASE=base;offlineOn=false;try{localStorage.setItem("yiemn_server",JSON.stringify({base:base}));localStorage.setItem("yiemn_offline","0")}catch(e){}renderAccts();lerr("✅ Connected to "+base.replace(/^https?:\/\//,"")+". Log in below.",true)})};
- sv.onclick=function(){if(cb.checked){var rb=buildBase(a.value,pt.value);if(rb.base){API_BASE=rb.base;try{localStorage.setItem("yiemn_server",JSON.stringify({base:rb.base}))}catch(e){}}offlineOn=true;try{localStorage.setItem("yiemn_offline","1")}catch(e){}renderAccts();lerr("✅ Offline mode is on.",true);return}
+ sv.onclick=function(){if(cb.checked){var rb=buildBase(a.value,pt.value);if(rb.base){API_BASE=rb.base;try{localStorage.setItem("yiemn_server",JSON.stringify({base:rb.base}))}catch(e){}}offlineOn=true;try{localStorage.setItem("yiemn_offline","1")}catch(e){}renderAccts();lerr("✅ Local mode is on.",true);return}
   var base=get();if(!base)return;offlineOn=false;try{localStorage.setItem("yiemn_offline","0")}catch(e){}API_BASE=base;try{localStorage.setItem("yiemn_server",JSON.stringify({base:base}))}catch(e){}renderAccts();lerr("✅ Server saved: "+base,true)};
- rs.onclick=function(){API_BASE=DEFAULT_API;offlineOn=true;try{localStorage.removeItem("yiemn_server");localStorage.removeItem("yiemn_offline")}catch(e){}renderAccts();lerr("Reset: offline mode with the default server.",true)};
+ rs.onclick=function(){API_BASE=DEFAULT_API;offlineOn=true;try{localStorage.removeItem("yiemn_server");localStorage.removeItem("yiemn_offline")}catch(e){}renderAccts();lerr("Reset: local mode with the default server.",true)};
  bk.onclick=function(){renderAccts();lerr("")};
  [a,pt].forEach(function(x){x.onkeydown=function(ev){if(ev.key==="Enter")sv.click()}});
  cb.onchange=function(){lerr("")};
@@ -350,7 +350,7 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-show
 function getLP(){var a=[];try{a=JSON.parse(localStorage.getItem("yiemn_local_profiles")||"[]")}catch(e){}
  if(!a.length){try{if(localStorage.getItem("yiemn_u_local"))a=[{id:"local",name:localStorage.getItem("yiemn_local_name")||"Explorer"}]}catch(e){}}return a}
 function setLP(a){try{localStorage.setItem("yiemn_local_profiles",JSON.stringify(a))}catch(e){}}
-function offlineView(){var box=$("accts");box.textContent="";box.parentNode.classList.add("asking","offl");lerr("");setPg("Offline players");
+function offlineView(){var box=$("accts");box.textContent="";box.parentNode.classList.add("asking","offl");lerr("");setPg("Local players");
  getLP().forEach(function(p){var b=document.createElement("button");b.className="big";b.textContent=p.name;b.onclick=function(){enter({id:p.id,display_name:p.name,local:true})};box.appendChild(b)});
  var i=document.createElement("input");i.id="op-name";i.type="text";i.maxLength=64;i.placeholder="New player name";i.autocomplete="off";i.setAttribute("aria-label","New player name");
  var add=document.createElement("button");add.className="big";add.textContent="➕ Add player";
